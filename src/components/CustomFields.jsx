@@ -1,5 +1,4 @@
 import { RiArrowDownSLine } from "react-icons/ri";
-import { useState } from "react";
 
 export const CustomFields = ({
   customData,
@@ -7,17 +6,13 @@ export const CustomFields = ({
   viewCustomFields,
   setViewCustomFields,
 }) => {
-  const [tempValues, setTempValues] = useState(customData);
-
-  const handleBlur = (e) => {
-    let name = e.target.name;
-    setCustomData((prev) => ({ ...prev, [name]: tempValues[name] }));
-  };
+  const filledCount = Object.values(customData).filter(
+    (v) => v && v.trim() !== ""
+  ).length;
 
   const handleChange = (e) => {
-    let name = e.target.name;
-    let value = e.target.value;
-    setTempValues((prev) => ({ ...prev, [name]: value }));
+    const { name, value } = e.target;
+    setCustomData((prev) => ({ ...prev, [name]: value }));
   };
 
   return (
@@ -26,7 +21,14 @@ export const CustomFields = ({
         className="section-header"
         onClick={() => setViewCustomFields(!viewCustomFields)}
       >
-        <h2>📝 Custom Fields</h2>
+        <div className="flex items-center gap-2">
+          <h2>📝 Custom Fields (customFields)</h2>
+          {filledCount > 0 ? (
+            <span className="section-badge active">{filledCount} activos</span>
+          ) : (
+            <span className="section-badge optional">Opcional</span>
+          )}
+        </div>
         <RiArrowDownSLine
           className={`arrow-icon ${!viewCustomFields ? "collapsed" : ""}`}
         />
@@ -34,16 +36,19 @@ export const CustomFields = ({
       <div
         className={`section-content ${!viewCustomFields ? "hidden-section" : ""}`}
       >
+        <p className="text-[11px] text-slate-500 dark:text-slate-400 px-1 mb-2.5">
+          Solo se enviarán los campos con valor (1 a 100 caracteres, máx. 10 campos: <code>field1</code>–<code>field10</code>).
+        </p>
         <div className="grid grid-cols-2 gap-2 px-1">
-          {Object.keys(customData).map((field, index) => (
-            <div key={index} className="flex flex-col gap-1">
+          {Object.keys(customData).map((field) => (
+            <div key={field} className="flex flex-col gap-1">
               <label className="field-label">{field}</label>
               <input
                 type="text"
-                value={tempValues[field] || ""}
+                maxLength={100}
+                value={customData[field] || ""}
                 name={field}
                 onChange={handleChange}
-                onBlur={handleBlur}
                 placeholder={`Valor para ${field}`}
                 className="config-input"
               />

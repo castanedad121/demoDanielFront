@@ -1,26 +1,39 @@
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { fetchToken, fetchSignature, setOrder, clearSignature } from "../store/orderSlice";
+import { fetchToken, fetchSignature, setOrder } from "../store/orderSlice";
 import generateOrder from "../utils/generateOrder";
-import removeKeyRecursive from "../utils/removeKeyRecursive";
 import getCurrentTransactionTime from "../utils/getCurrentTransactionTime";
+import { buildPaymentConfig } from "../utils/buildPaymentConfig";
 
 const PaymentButton = ({
   integrationMethod,
+  renderOptions,
+  urlRedirect,
   amount,
+  orderOptions,
+  facilitatorCode,
   actionForm,
   arrayMethodPay,
   lenguageSelect,
   appearance,
+  customThemeEnabled,
+  customTheme,
+  customizeEnabled,
+  customizeConfig,
   customData,
   configCurrency,
   processType,
+  cardEnabled,
+  cardData,
   cardToken,
   merchantBuyerId,
   urlIpn,
-  cardSelectorData,
   billingData,
+  shippingEnabled,
+  shippingData,
   appSettings,
+  onConfigSent,
+  onResponseReceived,
 }) => {
   const [isRendered, setIsRendered] = useState(false);
   const dispatch = useDispatch();
@@ -30,9 +43,9 @@ const PaymentButton = ({
 
   // Function to fetch a fresh token
   const fetchNewToken = (txId, reqOrderStr) => {
-    const activeCreds = 
-      configCurrency.currency === "PEN" 
-        ? appSettings?.credentials?.PEN 
+    const activeCreds =
+      configCurrency.currency === "PEN"
+        ? appSettings?.credentials?.PEN
         : appSettings?.credentials?.USD;
 
     dispatch(
@@ -52,46 +65,44 @@ const PaymentButton = ({
 
   // Generar transactionId y token SOLO cuando cambian los campos que afectan al token
   useEffect(() => {
-    setIsRendered(false); // Reiniciar el estado renderizado al cambiar params
-    const { transactionId, orderNumber } = generateOrder();
-    dispatch(setOrder({ transactionId, orderNumber }));
-    fetchNewToken(transactionId, orderNumber);
+    setIsRendered(false);
+    const { transactionId: newTxId, orderNumber: newOrderNumber } =
+      generateOrder();
+    dispatch(setOrder({ transactionId: newTxId, orderNumber: newOrderNumber }));
+    fetchNewToken(newTxId, newOrderNumber);
   }, [amount, configCurrency, appSettings, dispatch]);
 
-  // Determinar el valor de action para el SDK
-  const getAction = () => {
-    if (actionForm.register) return window.Izipay.enums.payActions.REGISTER;
-    if (actionForm.payRegister) return window.Izipay.enums.payActions.PAY_REGISTER;
-    if (actionForm.payToken) return window.Izipay.enums.payActions.PAY_TOKEN;
-    if (actionForm.payCardSelector) return "pay_card_selector";
-    return window.Izipay.enums.payActions.PAY;
-  };
-
   const handlePayment = async () => {
+    const containerSelector =
+      renderOptions?.container?.trim() || "#iframe-payment";
+    const containerWrapper = document.querySelector("#container-iframe");
+
     if (isRendered) {
-      // El usuario quiere recargar el formulario
-      const containerDOM = document.querySelector("#iframe-payment");
-      if (containerDOM) containerDOM.innerHTML = ""; // Limpiar iframe anterior
+      const containerDOM = document.querySelector(containerSelector);
+      if (containerDOM) containerDOM.innerHTML = "";
+      if (containerWrapper) containerWrapper.style.display = "";
 
-      const { transactionId: newTxId, orderNumber: newOrderNumber } = generateOrder();
-      dispatch(setOrder({ transactionId: newTxId, orderNumber: newOrderNumber }));
+      const { transactionId: newTxId, orderNumber: newOrderNumber } =
+        generateOrder();
+      dispatch(
+        setOrder({ transactionId: newTxId, orderNumber: newOrderNumber })
+      );
       fetchNewToken(newTxId, newOrderNumber);
-      
-      setIsRendered(false); // Volver al estado interactivo
-      return; // Detenemos aquí, Izipay se enlazará solo la próxima vez que den Clic al terminar de cargar el Token
-    }
 
-    const paymentMessage = document.querySelector("#payment-message");
-    const objetConfig = document.querySelector("#objet-config");
-    paymentMessage.innerHTML = "";
-
-    const container = document.querySelector("#iframe-payment");
-    if (!container) {
-      console.error("El contenedor #iframe-payment no existe en el DOM.");
+      setIsRendered(false);
       return;
     }
 
-    if (integrationMethod.embebed) {
+    if (onResponseReceived) onResponseReceived(null);
+
+    const container = document.querySelector(containerSelector);
+    if (!container && integrationMethod.embebed) {
+      console.error(`El contenedor ${containerSelector} no existe en el DOM.`);
+      return;
+    }
+
+    if (integrationMethod.embebed && container) {
+      if (containerWrapper) containerWrapper.style.display = "";
       container.style.backgroundColor = "white";
     }
 
@@ -102,12 +113,12 @@ const PaymentButton = ({
 
     const dateTimeTransaction = getCurrentTransactionTime();
 
-    // Si es pay_card_selector, generar la firma
+    // Si es pay_card_selector, generar la firma HMAC-SHA256
     let cardSelectorSignature = signature;
     if (actionForm.payCardSelector) {
-      const activeCreds = 
-        configCurrency.currency === "PEN" 
-          ? appSettings?.credentials?.PEN 
+      const activeCreds =
+        configCurrency.currency === "PEN"
+          ? appSettings?.credentials?.PEN
           : appSettings?.credentials?.USD;
 
       const signatureResult = await dispatch(
@@ -125,74 +136,52 @@ const PaymentButton = ({
       cardSelectorSignature = signatureResult.response.signature;
     }
 
-    const paymentConfig = {
+    const paymentConfig = buildPaymentConfig({
       transactionId,
-      action: getAction(),
-      merchantCode: configCurrency.merchantCode,
-      order: {
-        orderNumber,
-        currency: configCurrency.currency,
-        amount,
-        merchantBuyerId,
-        dateTimeTransaction,
-        payMethod:
-          arrayMethodPay.length > 1
-            ? arrayMethodPay.join(", ")
-            : arrayMethodPay[0] || "",
-        processType,
-      },
-      token: {
-        cardToken,
-      },
-      billing: billingData,
-      language: {
-        init: lenguageSelect.init,
-        showControlMultiLang: lenguageSelect.control,
-      },
-      render: {
-        typeForm: integrationMethod.embebed
-          ? window.Izipay.enums.typeForm.EMBEDDED
-          : integrationMethod.redirect
-          ? window.Izipay.enums.typeForm.REDIRECT
-          : window.Izipay.enums.typeForm.POP_UP,
-        ...(integrationMethod.embebed && { container: "#iframe-payment" }),
-        showButtonProcessForm: true,
-        ...(integrationMethod.redirect && {
-          redirectUrls: {
-            onSuccess: "https://demodanielfront.onrender.com/",
-            onError: "https://demodanielfront.onrender.com/",
-            onCancel: "https://demodanielfront.onrender.com/",
-          },
-        }),
-      },
-      urlIPN: urlIpn,
-      appearance: {
-        logo: appearance.logo,
-        theme: appearance.theme,
-      },
-      customFields: Object.entries(customData).map(([key, value]) => ({
-        name: key,
-        value,
-      })),
-      ...(actionForm.payCardSelector && {
-        cardSelector: {
-          signature: cardSelectorSignature || "",
-        },
-      }),
-    };
+      orderNumber,
+      dateTimeTransaction,
+      actionForm,
+      configCurrency,
+      facilitatorCode,
+      amount,
+      orderOptions,
+      arrayMethodPay,
+      processType,
+      merchantBuyerId,
+      cardEnabled,
+      cardData,
+      cardToken,
+      billingData,
+      shippingEnabled,
+      shippingData,
+      lenguageSelect,
+      integrationMethod,
+      renderOptions,
+      urlRedirect,
+      urlIpn,
+      appearance,
+      customThemeEnabled,
+      customTheme,
+      customizeEnabled,
+      customizeConfig,
+      customData,
+      cardSelectorSignature,
+    });
 
     console.log("🟢 Configuración enviada a Izipay:", paymentConfig);
+    if (onConfigSent) onConfigSent(paymentConfig);
 
     const checkout = new window.Izipay({ config: paymentConfig });
 
     const callbackResponsePayment = (response) => {
-      console.log("🔹 Respuesta de Izipay:", response);
+      console.log("🔹 Respuesta de Izipay (completa con payloadHttp):", response);
 
-      if (paymentMessage) {
-        let formattedResponse = removeKeyRecursive(response, "payloadHttp");
-        paymentMessage.innerHTML = JSON.stringify(formattedResponse, null, 2);
-        objetConfig.innerHTML = JSON.stringify(paymentConfig, null, 2);
-        containerIframe.style.display = "none";
+      // Mostrar respuesta completa SIN ocultar payloadHttp
+      if (onResponseReceived) onResponseReceived(response);
+      if (onConfigSent) onConfigSent(paymentConfig);
+
+      if (containerWrapper && integrationMethod.embebed) {
+        containerWrapper.style.display = "none";
       }
     };
 
@@ -201,8 +190,7 @@ const PaymentButton = ({
       keyRSA: "RSA",
       callbackResponse: callbackResponsePayment,
     });
-    
-    // Marcar como renderizado
+
     setIsRendered(true);
   };
 
@@ -219,9 +207,12 @@ const PaymentButton = ({
 
   return (
     <button
+      type="button"
       onClick={handlePayment}
-      className={`pay-button ${isRendered ? 'animate-pulse bg-emerald-500' : ''}`}
-      style={{ backgroundColor: isRendered ? '#10b981' : getButtonBg() }}
+      className={`pay-button text-white ${
+        isRendered ? "animate-pulse bg-emerald-500" : ""
+      }`}
+      style={{ backgroundColor: isRendered ? "#10b981" : getButtonBg() }}
       disabled={status === "loading"}
     >
       {status === "loading"

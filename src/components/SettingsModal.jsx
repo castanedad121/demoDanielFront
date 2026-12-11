@@ -1,5 +1,6 @@
-import React from "react";
-import { RiCloseLine } from "react-icons/ri";
+import React, { useState } from "react";
+import { RiCloseLine, RiRestartLine } from "react-icons/ri";
+import { cloneDefaultSettings } from "../constants/defaultSettings";
 
 const SettingsModal = ({
   appSettings,
@@ -7,9 +8,12 @@ const SettingsModal = ({
   viewSettings,
   setViewSettings,
 }) => {
+  const [resetNotice, setResetNotice] = useState(false);
+
   if (!viewSettings) return null;
 
   const handleChangeEnv = (e) => {
+    setResetNotice(false);
     setAppSettings((prev) => ({
       ...prev,
       environment: e.target.value,
@@ -17,6 +21,7 @@ const SettingsModal = ({
   };
 
   const handleCredChange = (currency, field, value) => {
+    setResetNotice(false);
     setAppSettings((prev) => ({
       ...prev,
       credentials: {
@@ -29,8 +34,15 @@ const SettingsModal = ({
     }));
   };
 
+  const handleResetDefaults = () => {
+    const defaults = cloneDefaultSettings();
+    setAppSettings(defaults);
+    setResetNotice(true);
+  };
+
   const handleSave = () => {
     localStorage.setItem("izipay_settings", JSON.stringify(appSettings));
+    setResetNotice(false);
     setViewSettings(false);
     // Reload the page to inject the correct SDK version
     // Small delay to allow localStorage save
@@ -160,25 +172,43 @@ const SettingsModal = ({
             </div>
           </div>
           
+          {resetNotice && (
+            <div className="px-3.5 py-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-medium">
+              ✅ Credenciales restablecidas a Sandbox por defecto (PEN: 4004353 / USD: 6001834). Haz clic en <strong>Guardar Configuración</strong> para aplicar.
+            </div>
+          )}
+
           <p className="text-xs text-amber-600 dark:text-amber-400/80 font-medium italic">
             ⚠️ Al guardar, la página se recargará automáticamente para aplicar la configuración del SDK.
           </p>
         </div>
 
         {/* Footer */}
-        <div className="p-5 border-t border-gray-200 dark:border-white/10 flex justify-end gap-3 bg-gray-50 dark:bg-black/20 rounded-b-2xl">
+        <div className="p-5 border-t border-gray-200 dark:border-white/10 flex flex-wrap justify-between items-center gap-3 bg-gray-50 dark:bg-black/20 rounded-b-2xl">
           <button
-            onClick={() => setViewSettings(false)}
-            className="px-5 py-2 rounded-lg text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 border border-gray-300 dark:border-transparent dark:hover:text-white hover:bg-gray-200 dark:hover:bg-white/5 transition-colors"
+            type="button"
+            onClick={handleResetDefaults}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs sm:text-sm font-medium text-amber-700 dark:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 transition-colors"
+            title="Restaurar entorno Sandbox y credenciales por defecto"
           >
-            Cancelar
+            <RiRestartLine className="size-4" />
+            Restablecer credenciales por defecto
           </button>
-          <button
-            onClick={handleSave}
-            className="px-5 py-2 rounded-lg text-sm font-medium bg-blue-600 dark:bg-[#1A90FF] text-white shadow-lg shadow-blue-600/30 dark:shadow-[#1A90FF]/30 hover:bg-blue-700 dark:hover:bg-blue-500 transition-all"
-          >
-            Guardar Configuración
-          </button>
+
+          <div className="flex items-center gap-3 ml-auto">
+            <button
+              onClick={() => setViewSettings(false)}
+              className="px-5 py-2 rounded-lg text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 border border-gray-300 dark:border-transparent dark:hover:text-white hover:bg-gray-200 dark:hover:bg-white/5 transition-colors"
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={handleSave}
+              className="px-5 py-2 rounded-lg text-sm font-medium bg-blue-600 dark:bg-[#1A90FF] text-white shadow-lg shadow-blue-600/30 dark:shadow-[#1A90FF]/30 hover:bg-blue-700 dark:hover:bg-blue-500 transition-all"
+            >
+              Guardar Configuración
+            </button>
+          </div>
         </div>
       </div>
     </div>

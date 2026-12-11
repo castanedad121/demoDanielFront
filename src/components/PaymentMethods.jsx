@@ -18,6 +18,20 @@ export const PaymentMethods = ({
       .every(([_, value]) => value[0]);
   };
 
+  const getEnumValue = (key) => {
+    const m = window.Izipay?.enums?.showMethods || {};
+    const map = {
+      all: m.ALL || "all",
+      card: m.CARD || "CARD",
+      qr: m.QR || "QR",
+      apple_pay: m.APPLE_PAY || "APPLE_PAY",
+      yape: m.YAPE || "YAPE_CODE",
+      ibk_app: m.IBK_APP || "PAGO_PUSH",
+      miles: m.MILES || "MILES",
+    };
+    return map[key];
+  };
+
   const handleMethodPay = (methodPaySelect) => {
     setMethodPay((prev) => {
       let updatedMethods;
@@ -25,28 +39,25 @@ export const PaymentMethods = ({
       if (methodPaySelect === "all") {
         const allSelected = !prev.all[0];
         updatedMethods = {
-          all: [allSelected, window.Izipay.enums.showMethods.ALL],
-          card: [allSelected, window.Izipay.enums.showMethods.CARD],
-          qr: [allSelected, window.Izipay.enums.showMethods.QR],
-          apple_pay: [allSelected, window.Izipay.enums.showMethods.APPLE_PAY],
-          yape: [allSelected, window.Izipay.enums.showMethods.YAPE],
-          ibk_app: [allSelected, window.Izipay.enums.showMethods.IBK_APP],
-          miles: [allSelected, window.Izipay.enums.showMethods.MILES],
+          all: [allSelected, getEnumValue("all")],
+          card: [allSelected, getEnumValue("card")],
+          qr: [allSelected, getEnumValue("qr")],
+          apple_pay: [allSelected, getEnumValue("apple_pay")],
+          yape: [allSelected, getEnumValue("yape")],
+          ibk_app: [allSelected, getEnumValue("ibk_app")],
+          miles: [allSelected, getEnumValue("miles")],
         };
       } else {
         const methodSelected = !prev[methodPaySelect][0];
 
         updatedMethods = {
           ...prev,
-          [methodPaySelect]: [
-            methodSelected,
-            window.Izipay.enums.showMethods[methodPaySelect.toUpperCase()],
-          ],
+          [methodPaySelect]: [methodSelected, getEnumValue(methodPaySelect)],
         };
 
         updatedMethods.all = [
           areAllMethodsSelected(updatedMethods),
-          window.Izipay.enums.showMethods.ALL,
+          getEnumValue("all"),
         ];
       }
 
@@ -55,12 +66,12 @@ export const PaymentMethods = ({
   };
 
   const methods = [
-    { id: "card", label: "Tarjeta", icon: creditCardIcon, imgClass: "h-7" },
-    { id: "qr", label: "QR", icon: qrIcon, imgClass: "h-7" },
-    { id: "miles", label: "Millas", icon: milesIcon, imgClass: "h-7" },
-    { id: "yape", label: "Yape", icon: yapeIcon, imgClass: "h-6" },
-    { id: "ibk_app", label: "Plin", icon: ibkAppIcon, imgClass: "h-7" },
-    { id: "apple_pay", label: "Apple Pay", icon: applePayIcon, imgClass: "h-12" },
+    { id: "card", label: "Tarjeta", code: "CARD", icon: creditCardIcon, imgClass: "h-7" },
+    { id: "qr", label: "QR", code: "QR", icon: qrIcon, imgClass: "h-7" },
+    { id: "yape", label: "Yape", code: getEnumValue("yape"), icon: yapeIcon, imgClass: "h-6" },
+    { id: "ibk_app", label: "Pago Push / Plin", code: getEnumValue("ibk_app"), icon: ibkAppIcon, imgClass: "h-7" },
+    { id: "apple_pay", label: "Apple Pay", code: "APPLE_PAY", icon: applePayIcon, imgClass: "h-12" },
+    { id: "miles", label: "Millas", code: getEnumValue("miles"), icon: milesIcon, imgClass: "h-7" },
   ];
 
   return (
@@ -69,7 +80,7 @@ export const PaymentMethods = ({
         className="section-header"
         onClick={() => setViewPaymentMethods(!viewPaymentMethods)}
       >
-        <h2>💳 Métodos de pago</h2>
+        <h2>💳 Métodos de pago (payMethod)</h2>
         <RiArrowDownSLine
           className={`arrow-icon ${!viewPaymentMethods ? "collapsed" : ""}`}
         />
@@ -87,8 +98,11 @@ export const PaymentMethods = ({
             checked={methodPay.all[0]}
             onChange={(e) => handleMethodPay(e.currentTarget.id)}
           />
-          <label className="text-sm text-slate-600 dark:text-gray-400 font-medium">
-            Seleccionar todos
+          <label
+            htmlFor="all"
+            className="text-sm text-slate-600 dark:text-gray-400 font-medium cursor-pointer"
+          >
+            Seleccionar todos (<code>all</code>)
           </label>
         </div>
         <div className="flex flex-wrap gap-2 px-1 justify-center">
@@ -100,6 +114,7 @@ export const PaymentMethods = ({
                 methodPay[m.id][0] ? "active" : "inactive"
               }`}
               onClick={(e) => handleMethodPay(e.currentTarget.id)}
+              title={`payMethod: ${m.code}`}
             >
               <div className="flex items-center justify-center h-8 overflow-hidden">
                 <img src={m.icon} className={m.imgClass} alt={m.label} />

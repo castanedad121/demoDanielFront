@@ -1,8 +1,8 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
 * {
   margin: 0;
@@ -134,19 +134,58 @@ body {
 
 /* Section content */
 .section-content {
-  overflow: hidden;
-  transition: max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1),
-              opacity 0.25s ease,
-              padding 0.25s ease;
-  max-height: 600px;
+  overflow: visible;
+  transition: opacity 0.2s ease, padding 0.2s ease;
   opacity: 1;
-  padding: 8px 0 12px;
+  padding: 8px 0 14px;
 }
 
 .section-content.hidden-section {
-  max-height: 0;
-  opacity: 0;
-  padding: 0;
+  display: none;
+}
+
+/* Sub-panel card inside accordions */
+.sub-card {
+  background: rgba(15, 23, 42, 0.03);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.dark .sub-card {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Optional / Active status badge in section headers */
+.section-badge {
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  letter-spacing: 0.02em;
+}
+
+.section-badge.active {
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.dark .section-badge.active {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+  border-color: rgba(52, 211, 153, 0.3);
+}
+
+.section-badge.optional {
+  background: rgba(100, 116, 139, 0.1);
+  color: #64748b;
+}
+
+.dark .section-badge.optional {
+  background: rgba(148, 163, 184, 0.12);
+  color: #94a3b8;
 }
 
 /* Option/* Pill Buttons */

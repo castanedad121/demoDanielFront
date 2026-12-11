@@ -2,36 +2,30 @@ import React, { useEffect, useState } from "react";
 import Checkout from "./components/Checkout";
 import SettingsModal from "./components/SettingsModal";
 import { RiSettings3Line, RiSunLine, RiMoonLine } from "react-icons/ri";
+import { cloneDefaultSettings } from "./constants/defaultSettings";
 import "./index.css";
 
-const defaultSettings = {
-  environment: "sandbox", 
-  credentials: {
-    PEN: { 
-      merchantCode: "4004353", 
-      publicKey: "VErethUtraQuxas57wuMuquprADrAHAb", 
-      hashKey: "Xom5Hlt9eSWoylYuBrenIbOsTljEdefR" 
-    },
-    USD: { 
-      merchantCode: "6001834", 
-      publicKey: "VErethUtraQuxas57wuMuquprADrAHAb", 
-      hashKey: "Xom5Hlt9eSWoylYuBrenIbOsTljEdefR" 
-    }
-  }
-};
-
 const App = () => {
-  const [appSettings, setAppSettings] = useState(defaultSettings);
+  const [appSettings, setAppSettings] = useState(cloneDefaultSettings);
   const [viewSettings, setViewSettings] = useState(false);
   const [sdkLoaded, setSdkLoaded] = useState(false);
   const [theme, setTheme] = useState(
     window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
   );
 
+  // Apply theme independently without reloading the SDK script
+  useEffect(() => {
+    if (theme === "dark") {
+      document.documentElement.classList.add("dark");
+    } else {
+      document.documentElement.classList.remove("dark");
+    }
+  }, [theme]);
+
   useEffect(() => {
     // Load from local storage
     const saved = localStorage.getItem("izipay_settings");
-    let settingsToUse = defaultSettings;
+    let settingsToUse = cloneDefaultSettings();
     if (saved) {
       try {
         settingsToUse = JSON.parse(saved);
@@ -41,36 +35,31 @@ const App = () => {
       }
     }
 
-    // Apply theme
-    if (theme === "dark") {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
-
     // Inject SDK script dynamically
-    const scriptUrl = settingsToUse.environment === "production" 
-      ? "https://checkout.izipay.pe/payments/v1/js/index.js"
-      : "https://sandbox-checkout.izipay.pe/payments/v1/js/index.js";
+    const scriptUrl =
+      settingsToUse.environment === "production"
+        ? "https://checkout.izipay.pe/payments/v1/js/index.js"
+        : "https://sandbox-checkout.izipay.pe/payments/v1/js/index.js";
 
     const script = document.createElement("script");
     script.src = scriptUrl;
     script.async = true;
     script.defer = true;
     script.onload = () => {
-      console.log(`Izipay SDK loaded from ${settingsToUse.environment} environment.`);
+      console.log(
+        `Izipay SDK loaded from ${settingsToUse.environment} environment.`
+      );
       setSdkLoaded(true);
     };
 
     document.head.appendChild(script);
 
     return () => {
-      // Cleanup script on unmount
       if (document.head.contains(script)) {
         document.head.removeChild(script);
       }
     };
-  }, [theme]); // Dependencia del theme agregada para reaccionar al cambio
+  }, []);
 
   const toggleTheme = () => {
     setTheme(theme === "light" ? "dark" : "light");
