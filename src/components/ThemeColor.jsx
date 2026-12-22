@@ -18,6 +18,12 @@ export const ThemeColor = ({
     { id: window.Izipay?.enums?.theme?.LIGHTGREEN || "ligthgreen", color: "#3DD2CE", hColor: "bg-[#3DD2CE]", label: "LightGreen" },
   ];
 
+  const styleInputOptions = [
+    { value: "", label: "Omitir" },
+    { value: "normal", label: "normal" },
+    { value: "compact", label: "compact" },
+  ];
+
   const handleTheme = (t) => {
     setAppearance((prev) => ({
       ...prev,
@@ -57,38 +63,27 @@ export const ThemeColor = ({
             ))}
           </div>
 
-          <div className="sub-card flex flex-col gap-1.5">
+          <div className="sub-card flex flex-col gap-2">
             <label className="field-label">
               appearance.styleInput{" "}
-              <span className="opacity-60 font-normal">
-                (opcional, 5-20 caracteres)
-              </span>
+              <span className="opacity-60 font-normal">(opcional)</span>
             </label>
-            <input
-              type="text"
-              maxLength={20}
-              value={styleInput || ""}
-              onChange={(e) =>
-                setAppearance((prev) => ({ ...prev, styleInput: e.target.value }))
-              }
-              placeholder="Dejar vacío o ingresar ej: normal / floating"
-              className="config-input"
-            />
-            <div className="flex gap-1.5 flex-wrap pt-1">
-              {["", "normal", "floating"].map((preset) => (
+            <div className="flex gap-2 flex-wrap">
+              {styleInputOptions.map((option) => (
                 <button
                   type="button"
-                  key={preset || "none"}
+                  key={option.value || "omit"}
                   onClick={() =>
-                    setAppearance((prev) => ({ ...prev, styleInput: preset }))
+                    setAppearance((prev) => ({
+                      ...prev,
+                      styleInput: option.value,
+                    }))
                   }
-                  className={`text-[11px] px-2.5 py-0.5 rounded-full border transition-colors ${
-                    (styleInput || "") === preset
-                      ? "bg-blue-500 text-white border-blue-500"
-                      : "bg-black/5 dark:bg-white/5 text-slate-600 dark:text-slate-300 border-transparent hover:border-blue-400/40"
+                  className={`pill-btn ${
+                    (styleInput || "") === option.value ? "active" : "inactive"
                   }`}
                 >
-                  {preset === "" ? "Omitir" : preset}
+                  {option.label}
                 </button>
               ))}
             </div>

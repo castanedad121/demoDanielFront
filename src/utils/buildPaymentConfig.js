@@ -124,9 +124,11 @@ export const buildPaymentConfig = ({
   };
 
   // Appearance object
+  const supportedStyleInputs = new Set(["normal", "compact"]);
+  const normalizedStyleInput = appearance.styleInput?.trim();
   const appearanceObj = {
-    ...(appearance.styleInput?.trim() && {
-      styleInput: appearance.styleInput.trim(),
+    ...(supportedStyleInputs.has(normalizedStyleInput) && {
+      styleInput: normalizedStyleInput,
     }),
     ...(appearance.logo?.trim() && { logo: appearance.logo.trim() }),
     theme: appearance.theme,
